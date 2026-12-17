@@ -1,5 +1,10 @@
 # FRIDAY
 
+[![tests](https://github.com/dmp047-tech/Friday/actions/workflows/tests.yml/badge.svg)](https://github.com/dmp047-tech/Friday/actions/workflows/tests.yml)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)](pyproject.toml)
+
 **One AI assistant, every brain.** FRIDAY talks to **Claude**, **ChatGPT**, **Gemini** and **local LLMs** (Ollama, LM Studio, llama.cpp) through one chat, and picks the best one for each question.
 
 - 🧠 **Smart routing.** Coding goes to Claude, research to Gemini, quick questions to your local model, and everything else to the strongest model you have set up.
@@ -99,6 +104,10 @@ tests/          unit tests (python -m unittest discover -s tests -t .)
 - Streaming replies
 - Tools: web search, files, calendar
 - Long-term memory
+
+## Contributing
+
+Ideas and pull requests are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md), and please report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
