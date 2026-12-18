@@ -70,15 +70,13 @@ def _sse_data(lines: Iterator[str]) -> Iterator[str]:
         if not line.strip():
             if data:
                 payload, data = "\n".join(data), []
+                yield payload
                 if payload == "[DONE]":
                     return
-                yield payload
         elif line.startswith("data:"):
             data.append(line[len("data:"):].lstrip(" "))
     if data:
-        payload = "\n".join(data)
-        if payload != "[DONE]":
-            yield payload
+        yield "\n".join(data)
 
 
 def _loads(payload: str) -> dict:
@@ -140,8 +138,12 @@ class ClaudeProvider(Provider):
     def stream(self, messages, system):
         lines = _post_stream(*self._call(messages, system, stream=True),
                              self.s.timeout)
+        finished = False
         for payload in _sse_data(lines):
             event = _loads(payload)
+            if event.get("type") == "message_stop":
+                finished = True
+                break
             if event.get("type") == "error":
                 error = event.get("error") or {}
                 message = (error.get("message") if isinstance(error, dict)
@@ -152,6 +154,10 @@ class ClaudeProvider(Provider):
             delta = event.get("delta") or {}
             if delta.get("type") == "text_delta" and delta.get("text"):
                 yield delta["text"]
+        if not finished:
+            raise ProviderError(
+                "Claude stream ended before message_stop; "
+                "the reply may be truncated")
 
 
 class OpenAICompatibleProvider(Provider):
@@ -185,7 +191,11 @@ class OpenAICompatibleProvider(Provider):
     def stream(self, messages, system):
         lines = _post_stream(*self._call(messages, system, stream=True),
                              self.s.timeout)
+        finished = False
         for payload in _sse_data(lines):
+            if payload == "[DONE]":
+                finished = True
+                break
             event = _loads(payload)
             if event.get("error"):
                 error = event["error"]
@@ -201,6 +211,10 @@ class OpenAICompatibleProvider(Provider):
             content = delta.get("content")
             if isinstance(content, str) and content:
                 yield content
+        if not finished:
+            raise ProviderError(
+                f"{self.label} stream ended before [DONE]; "
+                "the reply may be truncated")
 
 
 class GeminiProvider(Provider):
@@ -270,6 +284,9 @@ class OllamaProvider(Provider):
                 yield content
             if event.get("done"):
                 return
+        raise ProviderError(
+            "Ollama stream ended before done; "
+            "the reply may be truncated")
 
 
 def build_providers(settings: Settings) -> Dict[str, Provider]:
