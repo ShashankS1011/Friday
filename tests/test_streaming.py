@@ -138,6 +138,38 @@ class ProviderStreamTests(unittest.TestCase):
             with self.assertRaisesRegex(ProviderError, "no model"):
                 list(provider.stream(MESSAGES, "system"))
 
+    def test_claude_stream_without_message_stop_raises(self):
+        lines = sse(
+            {"type": "content_block_delta", "index": 0,
+             "delta": {"type": "text_delta", "text": "Hel"}},
+        )
+        provider = ClaudeProvider(make_settings())
+        with mock.patch("friday.providers._post_stream",
+                        return_value=iter(lines)):
+            with self.assertRaisesRegex(ProviderError, "message_stop"):
+                list(provider.stream(MESSAGES, "system"))
+
+    def test_openai_stream_without_done_raises(self):
+        lines = sse({"choices": [{"delta": {"content": "Hel"}}]})
+        settings = make_settings()
+        provider = OpenAICompatibleProvider(
+            settings, name="openai", label="ChatGPT (OpenAI)",
+            base=settings.openai_base, key=settings.openai_key,
+            model=settings.openai_model, local=False)
+        with mock.patch("friday.providers._post_stream",
+                        return_value=iter(lines)):
+            with self.assertRaisesRegex(ProviderError, r"\[DONE\]"):
+                list(provider.stream(MESSAGES, "system"))
+
+    def test_ollama_stream_without_done_raises(self):
+        lines = [json.dumps({"message": {"content": "Hel"},
+                             "done": False})]
+        provider = OllamaProvider(make_settings())
+        with mock.patch("friday.providers._post_stream",
+                        return_value=iter(lines)):
+            with self.assertRaisesRegex(ProviderError, "before done"):
+                list(provider.stream(MESSAGES, "system"))
+
     def test_gemini_stream_falls_back_to_single_chunk(self):
         provider = GeminiProvider(make_settings())
         reply = {"candidates": [{"content": {"parts": [{"text": "hello"}]}}]}
